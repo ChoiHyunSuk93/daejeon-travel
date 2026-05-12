@@ -32,6 +32,10 @@ const TYPE_META: Record<Activity["type"], { label: string; Icon: typeof MapPin }
   shop: { label: "SHOP", Icon: ShoppingBag },
 };
 
+const primaryActivities = DAYS.flatMap((day) => day.acts.filter((act) => !act.optional));
+const optionalActivities = DAYS.flatMap((day) => day.acts.filter((act) => act.optional));
+const formatStat = (value: number) => String(value).padStart(2, "0");
+
 function Marquee({ text }: { text: string }) {
   return (
     <div className="overflow-hidden border-y border-black/80 bg-[#f4ede2]">
@@ -120,7 +124,7 @@ function Hero() {
           style={{ fontFamily: "'JetBrains Mono', monospace" }}
           className="text-[10px] tracking-[0.3em] uppercase opacity-50"
         >
-          ↓ scroll · 2 days · 1 city · 17 stops
+          ↓ scroll · {DAYS.length} days · 1 city · {primaryActivities.length} stops
         </div>
         <div className="text-right" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
           <div className="text-[10px] tracking-[0.3em] uppercase opacity-50">N 36.3504°</div>
@@ -133,11 +137,11 @@ function Hero() {
 
 function StatStrip() {
   const items = [
-    ["02", "DAYS"],
-    ["17", "STOPS"],
-    ["06", "CAFES"],
-    ["04", "MEALS"],
-    ["320", "KM"],
+    [formatStat(DAYS.length), "DAYS"],
+    ["02", "NIGHTS"],
+    [formatStat(primaryActivities.length), "STOPS"],
+    [formatStat(optionalActivities.length), "ALT"],
+    ["18:30", "RETURN"],
   ];
 
   return (
@@ -150,7 +154,11 @@ function StatStrip() {
               i % 2 === 0 ? "border-r md:border-r" : ""
             } border-black/20`}
           >
-            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 800, fontSize: 64, lineHeight: 1 }}>{n}</div>
+            <div
+              style={{ fontFamily: "'Fraunces', serif", fontWeight: 800, fontSize: n.length > 3 ? 48 : 64, lineHeight: 1 }}
+            >
+              {n}
+            </div>
             <div
               style={{ fontFamily: "'JetBrains Mono', monospace" }}
               className="mt-2 text-[10px] tracking-[0.3em] uppercase opacity-60"
@@ -291,7 +299,12 @@ function ActivityRow({
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       />
       <div className={`col-span-3 md:col-span-2 relative z-10 ${hover ? "text-[#f4ede2]" : ""}`}>
-        <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 22 }}>{act.time}</div>
+        <div
+          className="break-words leading-tight"
+          style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: act.time.length > 8 ? 14 : 22 }}
+        >
+          {act.time}
+        </div>
         {act.duration && (
           <div
             style={{ fontFamily: "'JetBrains Mono', monospace" }}
@@ -461,7 +474,7 @@ function DetailPanel({ act, onClose }: { act: Activity | null; onClose: () => vo
 
 function DetailContent({ act, onClose }: { act: Activity; onClose: () => void }) {
   const { Icon, label } = TYPE_META[act.type];
-  const mapUrl = buildGoogleSearchUrl(act);
+  const mapUrl = buildNaverSearchUrl(act);
 
   return (
     <div className="min-h-full flex flex-col">
@@ -588,7 +601,7 @@ function DetailContent({ act, onClose }: { act: Activity; onClose: () => void })
               style={{ fontFamily: "'JetBrains Mono', monospace" }}
               className="text-[11px] tracking-[0.3em] uppercase flex items-center gap-2"
             >
-              <Navigation className="w-4 h-4" /> OPEN IN MAPS
+              <Navigation className="w-4 h-4" /> OPEN IN NAVER MAP
             </span>
             <motion.span className="block" whileHover={{ rotate: 45 }}>
               <ArrowUpRight className="w-5 h-5" />
@@ -680,11 +693,10 @@ function Footer() {
             Packing
           </div>
           <ul style={{ fontFamily: "'Noto Serif KR', serif" }} className="space-y-2 text-base opacity-90">
-            <li>— 가벼운 외투 1 (일교차 8°)</li>
-            <li>— 워킹화 (도보 8,000보)</li>
-            <li>— 보냉백 (성심당 케이크)</li>
-            <li>— 카페투어용 휴대 텀블러</li>
-            <li>— 비상금 ₩ 50,000</li>
+            <li>— 가벼운 외투 1 (야간 도착)</li>
+            <li>— 워킹화 (중앙로 도보)</li>
+            <li>— 에코백 / 보냉백 (베이커리·소품)</li>
+            <li>— 보조배터리</li>
           </ul>
         </div>
         <div>
@@ -695,11 +707,11 @@ function Footer() {
             Reservations
           </div>
           <ul style={{ fontFamily: "'Noto Serif KR', serif" }} className="space-y-2 text-base opacity-90">
-            <li>05.30 / KTX 서울→대전 10:30</li>
-            <li>05.30 / 광천식당 12:10 (웨이팅)</li>
-            <li>05.31 / 광세족발 14:00</li>
-            <li>★ 곳간집 캐치테이블 대기중</li>
-            <li>05.31 / KTX 대전→서울 21:50</li>
+            <li>05.29 / 롯데시티호텔 대전 2박 연박</li>
+            <li>05.30 / 콜드 버터 베이크 샵 본점 필수</li>
+            <li>05.30 / 광천식당 좌석 가능 시 점심</li>
+            <li>05.31 / 곳간집 예약 성공 시 별첨 반영</li>
+            <li>05.31 / 18:30까지 서대전역 도착</li>
           </ul>
         </div>
         <div>
@@ -713,7 +725,7 @@ function Footer() {
             style={{ fontFamily: "'Fraunces', serif", fontStyle: "italic", fontSize: 18, lineHeight: 1.5 }}
             className="opacity-80"
           >
-            “가까운 도시일수록, 더 천천히 걸어야 보인다.”
+            “빵집의 유리문, 오래된 상가의 불빛, 한빛탑 아래 오후. 사흘은 서두르지 않을 만큼만 채운다.”
           </p>
         </div>
       </div>
@@ -736,14 +748,6 @@ function searchTerm(a: Activity) {
 
 function mapQuery(a: Activity) {
   return a.mapQuery || searchTerm(a);
-}
-
-function buildGoogleSearchUrl(a: Activity) {
-  const params = new URLSearchParams({
-    api: "1",
-    query: mapQuery(a),
-  });
-  return `https://www.google.com/maps/search/?${params.toString()}`;
 }
 
 function buildGoogleDirUrl(stops: Activity[]) {
@@ -788,7 +792,7 @@ function buildNaverSearchUrl(a: Activity) {
 }
 
 function OverviewMap({ onOpen }: { onOpen: (a: Activity) => void }) {
-  const [filter, setFilter] = useState<1 | 2>(1);
+  const [filter, setFilter] = useState(DAYS[0].n);
   const day = DAYS.find((d) => d.n === filter)!;
   const stops = day.acts.filter((a) => !a.optional);
   const dirUrl = buildGoogleDirUrl(stops);
@@ -819,7 +823,7 @@ function OverviewMap({ onOpen }: { onOpen: (a: Activity) => void }) {
           {DAYS.map((d) => (
             <button
               key={d.n}
-              onClick={() => setFilter(d.n as 1 | 2)}
+              onClick={() => setFilter(d.n)}
               className={`px-4 py-2 text-[10px] tracking-[0.3em] uppercase border transition-colors ${
                 filter === d.n ? "bg-[#f4ede2] text-black border-[#f4ede2]" : "border-[#f4ede2]/40 hover:border-[#f4ede2]"
               }`}
@@ -1002,7 +1006,7 @@ export default function App() {
   return (
     <div id="top" className="relative min-h-screen bg-[#f4ede2]" style={{ fontFamily: "'Inter', sans-serif" }}>
       <Hero />
-      <Marquee text="DAEJEON · 1박 2일 · SPRING 2026 · 원도심 · 도룡 · FIELD NOTES · 014" />
+      <Marquee text={`DAEJEON · ${TRIP.duration} · SPRING 2026 · 중앙로 · 엑스포권 · FIELD NOTES · 014`} />
       <StatStrip />
       <OverviewMap onOpen={setDetail} />
       <DayNav active={active} onJump={jump} />
